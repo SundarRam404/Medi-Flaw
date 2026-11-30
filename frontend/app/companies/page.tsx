@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, month } from "@/lib/api";
 import { Band, RiskRank, PageTitle, Table, Td, Pager, Loading, ErrorNote } from "@/components/ui";
 import IndiaMap from "@/components/IndiaMap";
+import Pick from "@/components/Pick";
 
 export default function Companies() {
   const [sort, setSort] = useState("risk");
@@ -39,8 +40,8 @@ export default function Companies() {
       {!all && (
         <section className="card mt-4 p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-[15px] font-medium">Riskiest companies{state ? ` in ${state}` : ""}</h2>
-            {d && <span className="text-xs text-muted">{d.total} companies{state ? ` in ${state}` : ""} have a failed batch</span>}
+            <h2 className="text-[15px] font-medium">Riskiest companies{state ? ` in ${state.split(",").length > 1 ? state.split(",").length + " states" : state}` : ""}</h2>
+            {d && <span className="text-xs text-muted">{d.total} companies{state ? ` in ${state.split(",").length > 1 ? state.split(",").length + " states" : state}` : ""} have a failed batch</span>}
           </div>
           {!d ? <Loading /> : (
             <ol className="mt-3 divide-y divide-line/70">
@@ -57,7 +58,7 @@ export default function Companies() {
             </ol>
           )}
           <button className="btn-light mt-3 w-full" onClick={() => setAll(true)}>
-            Show all {d ? d.total : ""} companies{state ? ` in ${state}` : ""} &darr;
+            Show all {d ? d.total : ""} companies{state ? ` in ${state.split(",").length > 1 ? state.split(",").length + " states" : state}` : ""} &darr;
           </button>
         </section>
       )}
@@ -65,27 +66,16 @@ export default function Companies() {
       {all && (<>
       <div className="mb-4 mt-6 flex flex-wrap gap-2">
         <input className="input max-w-xs" placeholder="Company name" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
-        <select className="input w-auto" value={state} onChange={(e) => { setState(e.target.value); setPage(1); }}>
-          <option value="">All states</option>
-          {d?.states?.map((s: string) => <option key={s}>{s}</option>)}
-        </select>
-        <select className="input w-auto" value={period} onChange={(e) => { setPeriod(e.target.value); setPage(1); }}>
-          <option value="all">All time</option>
-          <option value="year">This year</option>
-          <option value="1m">Last month</option>
-          <option value="3m">Last 3 months</option>
-          <option value="6m">Last 6 months</option>
-          <option value="1y">Last 1 year</option>
-          <option value="2y">Last 2 years</option>
-          <option value="3y">Last 3 years</option>
-        </select>
-        <select className="input w-auto" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }}>
-          <option value="risk">Sort by risk</option>
-          <option value="failures">Sort by failed batches</option>
-          <option value="repeat">Sort by repeat score</option>
-          <option value="recent">Most recent failure</option>
-          <option value="name">Name A-Z</option>
-        </select>
+        <Pick multi className="w-full sm:w-64" allLabel="All states" value={state ? state.split(",") : []}
+          options={(d?.states || []).map((x: string) => ({ value: x, label: x }))}
+          onChange={(v) => { setState(v.join(",")); setPage(1); }} />
+        <Pick className="w-full sm:w-48" value={[period]} onChange={(v) => { setPeriod(v[0]); setPage(1); }} options={[
+          { value: "all", label: "All time" }, { value: "year", label: "This year" }, { value: "1m", label: "Last month" },
+          { value: "3m", label: "Last 3 months" }, { value: "6m", label: "Last 6 months" }, { value: "1y", label: "Last 1 year" },
+          { value: "2y", label: "Last 2 years" }, { value: "3y", label: "Last 3 years" }]} />
+        <Pick className="w-full sm:w-60" value={[sort]} onChange={(v) => { setSort(v[0]); setPage(1); }} options={[
+          { value: "risk", label: "Sort by risk" }, { value: "failures", label: "Sort by failed batches" },
+          { value: "repeat", label: "Sort by repeat score" }, { value: "recent", label: "Most recent failure" }, { value: "name", label: "Name A-Z" }]} />
       </div>
       {d?.period && (
         <p className="mb-2 text-sm text-muted">

@@ -723,8 +723,9 @@ def companies(sort: str = "risk", q: str = "", state: str = "", period: str = "a
         base = select(Company, cnt.c.n).join(cnt, cnt.c.cid == Company.id)
         if q:
             base = base.where(Company.name.ilike(f"%{q}%"))
-        if state:
-            base = base.where(Company.state == state)
+        picked = [x.strip() for x in state.split(",") if x.strip()][:40]
+        if picked:
+            base = base.where(Company.state.in_(picked))
         total = s.scalar(select(func.count()).select_from(base.subquery()))
         rows = s.execute(base.order_by(order, tie, desc(cnt.c.n), Company.name).offset((page - 1) * size).limit(size)).all()
         states = [x for x in s.scalars(select(Company.state).where(Company.state.isnot(None)).distinct()).all()]
