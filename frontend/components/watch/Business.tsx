@@ -4,19 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, dateTime, month } from "@/lib/api";
 import { Box, Table, Td, Danger, Band, RiskRank, Loading, ErrorNote } from "@/components/ui";
 import ScanButton from "@/components/ScanButton";
+import { loadOCR, shrink, inTime } from "@/lib/ocr";
 
-declare global { interface Window { Tesseract: any } }
-
-function loadOCR(): Promise<any> {
-  if (window.Tesseract) return Promise.resolve(window.Tesseract);
-  return new Promise((res, rej) => {
-    const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-    s.onload = () => res(window.Tesseract);
-    s.onerror = () => rej(new Error("Could not load the photo reader. Check the internet connection."));
-    document.body.appendChild(s);
-  });
-}
 
 type Tab = "one" | "csv" | "pdf" | "photo";
 
@@ -114,7 +103,7 @@ export default function Business({ user, onSettings }: { user: any; onSettings?:
         setBusy("Loading photo reader...");
         const T = await loadOCR();
         setBusy("Reading text from the photo (about 10-20 seconds)...");
-        const r = await T.recognize(fl, "eng");
+        const r = await inTime<any>(T.recognize(await shrink(fl), "eng"));
         fd.append("text", r.data.text || "");
       }
       setBusy("Finding medicines and batch numbers...");
@@ -124,6 +113,7 @@ export default function Business({ user, onSettings }: { user: any; onSettings?:
       setPicked(Object.fromEntries(d.items.map((_: any, i: number) => [i, true])));
     } catch (e: any) { setErr(e.message); }
     setBusy("");
+    for (const r of [pdfRef, photoRef]) if (r.current) r.current.value = "";
   }
 
   async function addPicked() {

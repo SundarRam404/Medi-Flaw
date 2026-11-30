@@ -29,3 +29,21 @@ export function batchCandidates(text: string): string[] {
   while ((m = loose.exec(t)) && out.length < 6) add(m[0]);
   return out.slice(0, 6);
 }
+
+// Phone photos are huge (4000px+). Shrink them first so reading is fast and does not crash phones.
+export async function shrink(file: File, max = 1800): Promise<Blob> {
+  try {
+    const img = await createImageBitmap(file);
+    const k = Math.min(1, max / Math.max(img.width, img.height));
+    if (k === 1) return file;
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise<Blob>((res) => c.toBlob((b) => res(b || file), "image/jpeg", 0.92));
+  } catch { return file; }
+}
+
+// Stops a slow read instead of spinning forever.
+export function inTime<T>(p: Promise<T>, secs = 60): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error("Reading took too long. Try a closer, clearer photo, or type the batch number.")), secs * 1000))]);
+}

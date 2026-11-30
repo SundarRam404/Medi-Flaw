@@ -1,6 +1,6 @@
 // One "Scan" for medicine strips: first the QR / DataMatrix code (exact), then the printed text (OCR).
 // Everything runs in the browser; the photo is never uploaded.
-import { loadOCR, batchCandidates } from "@/lib/ocr";
+import { loadOCR, batchCandidates, shrink, inTime } from "@/lib/ocr";
 
 declare global { interface Window { jsQR?: any; BarcodeDetector?: any } }
 
@@ -126,7 +126,7 @@ export async function scanMedicine(file: File, onStatus: (s: string) => void): P
   } catch { /* no code: read the text instead */ }
   onStatus("No QR code found. Reading the printed text (10-20 seconds)...");
   const T = await loadOCR();
-  const r = await T.recognize(file, "eng");
+  const r = await inTime<any>(T.recognize(await shrink(file), "eng"));
   const c = batchCandidates(r.data.text || "");
   return { candidates: c, batch: c.length === 1 ? c[0] : undefined, how: c.length ? "text" : "none" };
 }

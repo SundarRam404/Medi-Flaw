@@ -56,12 +56,23 @@ def _patterns(text: str) -> list[dict]:
         if SKIP.search(l):
             continue
         m = re.search(r"(?:batch|b\.?\s*no\.?|lot)\s*[:#]?\s*([A-Za-z0-9\-/]{3,20})", l, re.I)
+        if m and not re.search(r"\d", m.group(1)):
+            m = None  # a header like "Batch  Mfr", not a real batch
         cands = [m.group(1)] if m else [c for c in BATCH.findall(l.upper()) if not re.fullmatch(r"\d+(MG|ML|G|IU)?", c)
                                         and not re.fullmatch(r"\d{1,2}/\d{2,4}", c)]
         if not cands:
             continue
         b = cands[0]
-        if re.fullmatch(r"[A-Za-z0-9\-/]+", l):
+        cells = [c.strip() for c in re.split(r"\s{2,}|\t|\|", l) if c.strip()]
+        if not m and len(cells) >= 2 and b in [c.upper() for c in cells]:
+            # one table row on one line: "Dolo 650   DOBT4521   Micro Labs   100"
+            k = [c.upper() for c in cells].index(b)
+            drug = " ".join(cells[:k])
+            rest = cells[k + 1:]
+            nums = [c for c in rest if c.isdigit()]
+            qty = int(nums[0]) if nums else 0
+            maker = next((c for c in rest if not re.fullmatch(r"[\d.,/\-]+", c)), "")
+        elif re.fullmatch(r"[A-Za-z0-9\-/]+", l):
             # table PDFs put each cell on its own line: product above, maker below
             drug = lines[i - 1] if i > 0 else ""
             maker = lines[i + 1] if i + 1 < len(lines) else ""
