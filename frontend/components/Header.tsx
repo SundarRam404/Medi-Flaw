@@ -84,7 +84,8 @@ export default function Header() {
         <Link href="/" className="flex shrink-0 items-center hover:no-underline" aria-label="Medi-Flaw home">
           <Logo size={24} />
         </Link>
-        <Link href="/about" className={`mr-auto ml-2 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] transition hover:no-underline sm:px-3 sm:text-xs ${
+        <span className="mr-auto sm:hidden" />
+        <Link href="/about" className={`mr-auto ml-2 hidden shrink-0 items-center gap-1.5 sm:inline-flex rounded-full border px-2 py-1 text-[11px] transition hover:no-underline sm:px-3 sm:text-xs ${
           path.startsWith("/about") ? "border-ink bg-white/80 text-ink" : "border-line/80 bg-white/50 text-muted hover:border-[#d9c7ba] hover:text-ink"}`}>
           <span className="h-1.5 w-1.5 rounded-full bg-brand" /><span className="sm:hidden">What is it?</span><span className="hidden sm:inline">What is Medi-Flaw?</span>
         </Link>
@@ -169,6 +170,14 @@ export default function Header() {
           </div>
         )}
       </nav>
+      {/* phones: main pages always one tap away */}
+      <div className="mx-auto flex max-w-6xl gap-1.5 px-4 pb-2.5 sm:hidden">
+        {[["/", "Search", searchOn], ["/companies", "Companies", path.startsWith("/companies")], ["/about", "What is it?", path.startsWith("/about")]].map(([href, label, on]) => (
+          <Link key={href as string} href={href as string}
+            className={`flex-1 rounded-full border py-1.5 text-center text-[13px] transition hover:no-underline ${
+              on ? "border-ink bg-ink font-medium text-white" : "border-line bg-white/70 text-ink"}`}>{label as string}</Link>
+        ))}
+      </div>
     </header>
   );
 }
