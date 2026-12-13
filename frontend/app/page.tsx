@@ -48,7 +48,7 @@ export default function Home() {
               onResult={(r) => { const b = r.batch || (r.candidates.length === 1 ? r.candidates[0] : ""); if (b) router.push(`/batch/${encodeURIComponent(b)}`); else if (r.candidates.length) setQ(r.candidates[0]); }} />
           </div>
           <p className="mt-4 text-sm text-[#5b4d47]">
-            Try <button className={`font-mono ${ex}`} onClick={() => router.push("/batch/SHT7550")}>SHT7550</button>,{" "}
+            Try <button className={`font-mono ${ex}`} onClick={() => router.push("/batch/TP2OX-20")}>TP2OX-20</button>,{" "}
             <button className={ex} onClick={() => router.push("/search?q=paracetamol")}>paracetamol</button> or{" "}
             <button className={ex} onClick={() => router.push("/search?q=Jackson%20Laboratories")}>Jackson Laboratories</button>
           </p>
@@ -72,7 +72,22 @@ export default function Home() {
                 <h2 className="h-display text-3xl md:text-4xl">Latest list: {month(s.last_month, true)}</h2>
                 <Link href="/reports" className="text-sm">See all reports &rarr;</Link>
               </div>
-              <div className="card overflow-hidden p-2">
+              {/* phones: one card per batch */}
+              <div className="space-y-2.5 md:hidden">
+                {s.latest.map((r: any) => (
+                  <div key={r.id} className="card px-4 py-3.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <BatchLink batch={r.batch_no} norm={r.batch_norm} />
+                      <Danger level={r.danger} />
+                    </div>
+                    <div className="mt-1.5 font-medium leading-snug text-ink">{r.drug_name}</div>
+                    <div className="mt-1 text-sm text-muted">
+                      <Link href={`/companies/${r.company_id}`} className="text-ink">{r.manufacturer}</Link> &middot; {r.category}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="card hidden overflow-hidden p-2 md:block">
                 <Table head={["Batch", "Medicine", "Company", "Failed test", "Danger"]}>
                   {s.latest.map((r: any) => (
                     <tr key={r.id} className="transition hover:bg-paper">

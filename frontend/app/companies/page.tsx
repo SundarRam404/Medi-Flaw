@@ -51,8 +51,9 @@ export default function Companies() {
                   <div className="min-w-0 flex-1">
                     <Link href={`/companies/${c.id}`} className="font-medium text-ink">{c.name}</Link>
                     <div className="text-xs text-muted">{c.state || "State not known"} &middot; {c.total_failures} failed batches &middot; last {month(c.last_month)}</div>
+                    <div className="mt-1.5 text-sm sm:hidden"><RiskRank c={c} /></div>
                   </div>
-                  <span className="text-sm"><RiskRank c={c} /></span>
+                  <span className="hidden text-sm sm:inline"><RiskRank c={c} /></span>
                 </li>
               ))}
             </ol>
@@ -91,11 +92,9 @@ export default function Companies() {
         <ul className="space-y-2 md:hidden">
           {d.items.map((c: any) => (
             <li key={c.id} className="card p-4">
-              <div className="flex items-start justify-between gap-2">
-                <Link href={`/companies/${c.id}`} className="font-medium text-ink">{c.name}</Link>
-                <span className="text-sm"><RiskRank c={c} /></span>
-              </div>
+              <Link href={`/companies/${c.id}`} className="font-medium text-ink">{c.name}</Link>
               <div className="mt-1 text-xs text-muted">{c.state || "-"} &middot; {c.period_failures} failed &middot; last {month(c.last_month)} &middot; repeat {Math.round(c.repeat_score)}</div>
+              <div className="mt-2 text-sm"><RiskRank c={c} /></div>
             </li>
           ))}
           <li><Pager page={page} total={d.total} size={50} onPage={setPage} /></li>

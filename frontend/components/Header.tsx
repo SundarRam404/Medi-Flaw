@@ -21,6 +21,12 @@ export default function Header() {
   const [sc, setSc] = useState({ code: "", pw: "" });
   const box = useRef<HTMLDivElement>(null);
   const home = path === "/";
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 40);
+    on(); window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, [path]);
 
   useEffect(() => {
     const load = () => setUser(getUser());
@@ -79,7 +85,9 @@ export default function Header() {
   const kind = user?.account_type === "personal" ? "Personal account" : "Pharmacy & Business account";
 
   return (
-    <header className={home ? "absolute inset-x-0 top-0 z-30" : "sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-md"}>
+    <header className={home
+      ? `fixed inset-x-0 top-0 z-30 transition-colors duration-300 ${scrolled ? "border-b border-line bg-paper/90 backdrop-blur-md" : ""}`
+      : "sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-md"}>
       <nav className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
         <Link href="/" className="flex shrink-0 items-center hover:no-underline" aria-label="Medi-Flaw home">
           <Logo size={24} />

@@ -12,7 +12,7 @@ const LINES = ["Hi! Ask me anything \u{1F44B}", "Click me to chat", "Is your bat
 const DRAG_LINES = ["Wheee!", "Whoa, careful!", "I can fly!", "Put me down! \u{1F604}", "Weeeee!"];
 const HIDE = ["/welcome", "/login", "/privacy", "/terms", "/letter", "/ask", "/watchlist/report"];
 const WAIT = [[0, "Reading the records..."], [3, "Finding the right batches..."], [7, "Writing the answer..."], [14, "Almost there, thanks for waiting..."]] as const;
-const EXAMPLES = ["Is batch SHT7550 safe?", "Which companies failed most in 2025?", "What is the most common failure?"];
+const EXAMPLES = ["Is batch TP2OX-20 safe?", "Which companies failed most in 2025?", "What is the most common failure?"];
 
 type Msg = { role: "you" | "bot"; text: string; sources?: any[] };
 

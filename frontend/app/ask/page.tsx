@@ -8,7 +8,7 @@ const EXAMPLES = [
   "How many failed batches were listed in 2025?",
   "Which companies had the most failures in 2024?",
   "What failed most often for Jackson Laboratories?",
-  "Tell me about batch SHT7550",
+  "Tell me about batch TP2OX-20",
   "Which failure type is most common?",
 ];
 
