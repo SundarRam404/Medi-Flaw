@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, month, dateTime } from "@/lib/api";
 import { Danger, Loading, ErrorNote } from "@/components/ui";
 import ScanButton from "@/components/ScanButton";
 import type { ScanResult } from "@/lib/scan";
+import { loadOCR, shrink, inTime } from "@/lib/ocr";
 
 const PEOPLE = ["Me", "Amma", "Appa", "Paati", "Thatha", "Child"];
 
@@ -40,6 +41,13 @@ export default function Personal({ user, onSettings }: { user: any; onSettings?:
   const [cands, setCands] = useState<string[]>([]);
   const [noteFor, setNoteFor] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  // bill upload (PDF or photo): read rows, then choose who takes each one
+  const pdfRef = useRef<HTMLInputElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const [billBusy, setBillBusy] = useState("");
+  const [bill, setBill] = useState<{ items: any[]; kind: string } | null>(null);
+  const [rowOn, setRowOn] = useState<Record<number, boolean>>({});
+  const [rowWho, setRowWho] = useState<Record<number, string>>({});
 
   function load() {
     api("/api/watchlist").then((d) => setItems(d.items)).catch((e) => setErr(e.message));
@@ -63,6 +71,49 @@ export default function Personal({ user, onSettings }: { user: any; onSettings?:
       setTimeout(() => api("/api/alerts").then((x) => setAlerts(x.items)).catch(() => {}), 6000);
     } catch (e: any) { setErr(e.message); }
     finally { setAdding(false); }
+  }
+
+  async function readBill(kind: "pdf" | "photo") {
+    setErr(""); setMsg(""); setBill(null);
+    const fl = (kind === "pdf" ? pdfRef : photoRef).current?.files?.[0]; if (!fl) return;
+    const fd = new FormData();
+    try {
+      if (kind === "pdf") { setBillBusy("Reading the bill..."); fd.append("file", fl); }
+      else {
+        setBillBusy("Loading photo reader...");
+        const T = await loadOCR();
+        setBillBusy("Reading the photo (10-20 seconds)...");
+        const r = await inTime<any>(T.recognize(await shrink(fl), "eng"));
+        fd.append("text", r.data.text || "");
+      }
+      setBillBusy("Finding medicines and batch numbers...");
+      const d = await api("/api/watchlist/parse", { method: "POST", body: fd });
+      if (!d.items.length) setErr("No batch numbers found on this bill. Try a clearer file, or add them one by one.");
+      else {
+        setBill({ items: d.items, kind });
+        setRowOn(Object.fromEntries(d.items.map((_: any, i: number) => [i, true])));
+        setRowWho({});
+      }
+    } catch (e: any) { setErr(e.message); }
+    setBillBusy("");
+    for (const r of [pdfRef, photoRef]) if (r.current) r.current.value = "";
+  }
+
+  async function addBill() {
+    if (!bill) return;
+    const rows = bill.items.map((it: any, i: number) => ({ it, i })).filter(({ i }) => rowOn[i]).map(({ it, i }) => ({
+      batch_no: it.batch_no, drug_name: it.drug_name || null, manufacturer: it.manufacturer || null,
+      quantity: Number(it.quantity) || null, taken_by: rowWho[i] || null,
+    }));
+    if (!rows.length) return;
+    setAdding(true);
+    try {
+      const d = await api("/api/watchlist/bulk", { method: "POST", body: JSON.stringify({ items: rows, source: bill.kind }) });
+      setItems(d.items); setBill(null);
+      setMsg(`${d.added} medicines added and checked.`);
+      setTimeout(() => api("/api/alerts").then((x) => setAlerts(x.items)).catch(() => {}), 6000);
+    } catch (e: any) { setErr(e.message); }
+    setAdding(false);
   }
 
   function onScan(r: ScanResult) {
@@ -150,6 +201,50 @@ export default function Personal({ user, onSettings }: { user: any; onSettings?:
             ))}
           </div>
         )}
+        <div className="mt-4 rounded-2xl border border-dashed border-line bg-paper p-4">
+          <p className="text-sm font-medium">Bought many medicines at once?</p>
+          <p className="mt-0.5 text-xs text-muted">Upload the pharmacy bill. We read every medicine on it, and you choose who takes each one.</p>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            <button type="button" className="btn-light" disabled={!!billBusy} onClick={() => pdfRef.current?.click()}>Upload bill (PDF)</button>
+            <button type="button" className="btn-light" disabled={!!billBusy} onClick={() => photoRef.current?.click()}>Photo of the bill</button>
+            <input ref={pdfRef} type="file" accept=".pdf" className="hidden" onChange={() => readBill("pdf")} />
+            <input ref={photoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={() => readBill("photo")} />
+          </div>
+          {billBusy && <p className="mt-2 text-sm text-muted">{billBusy}</p>}
+          {bill && (
+            <div className="mt-3">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-muted">{bill.items.length} medicines found. Set everyone to:</span>
+                <select className="input h-8 w-auto py-0 text-sm" defaultValue="" onChange={(e) => {
+                  const v = e.target.value; setRowWho(Object.fromEntries(bill.items.map((_: any, i: number) => [i, v])));
+                }}>
+                  <option value="">Common (whole family)</option>
+                  {PEOPLE.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </div>
+              <ul className="mt-2 divide-y divide-line/70 rounded-xl border border-line bg-white">
+                {bill.items.map((it: any, i: number) => (
+                  <li key={i} className={`flex flex-wrap items-center gap-2 px-3 py-2.5 ${rowOn[i] ? "" : "opacity-50"}`}>
+                    <input type="checkbox" className="h-4 w-4 accent-[#c2410c]" checked={!!rowOn[i]} onChange={() => setRowOn({ ...rowOn, [i]: !rowOn[i] })} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium">{it.drug_name || "Medicine"}</div>
+                      <div className="font-mono text-xs text-muted">{it.batch_no}</div>
+                    </div>
+                    <select className="input h-8 w-auto py-0 text-sm" value={rowWho[i] || ""} onChange={(e) => setRowWho({ ...rowWho, [i]: e.target.value })}>
+                      <option value="">Common</option>
+                      {PEOPLE.map((p) => <option key={p} value={p}>{p}</option>)}
+                    </select>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-2.5 flex gap-2">
+                <button type="button" className="btn flex-1" disabled={adding} onClick={addBill}>
+                  {adding ? "Adding..." : `Add ${Object.values(rowOn).filter(Boolean).length} medicines and check`}</button>
+                <button type="button" className="btn-light" onClick={() => setBill(null)}>Cancel</button>
+              </div>
+            </div>
+          )}
+        </div>
         <p className="mt-3 text-xs text-muted">Tip: the batch number is printed on the strip or box, next to &ldquo;B.No.&rdquo;, &ldquo;Batch&rdquo; or &ldquo;Lot&rdquo;.</p>
         {err && <div className="mt-3"><ErrorNote msg={err} /></div>}
         {msg && <p className="mt-3 rounded-xl bg-sand px-3.5 py-2.5 text-sm">{msg}</p>}
