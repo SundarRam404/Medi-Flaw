@@ -1131,6 +1131,7 @@ def watch_delete(wid: int, u: User = Depends(current_user)):
 
 # ------------------------------------------------------------------ user settings
 class SettingsIn(BaseModel):
+    name: str | None = None
     email_alerts: bool | None = None
     extra_emails: list[str] | None = None
     avatar: str | None = None
@@ -1153,6 +1154,11 @@ def my_settings(u: User = Depends(current_user)):
 def set_settings(body: SettingsIn, u: User = Depends(current_user)):
     with SessionLocal() as s:
         x = s.get(User, u.id)
+        if body.name is not None:
+            nm = " ".join(body.name.split())[:60]
+            if len(nm) < 2:
+                raise HTTPException(400, "Name must be at least 2 characters")
+            x.name = nm
         if body.email_alerts is not None:
             x.email_alerts = body.email_alerts
         if body.avatar is not None:

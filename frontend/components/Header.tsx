@@ -14,6 +14,7 @@ export default function Header() {
   const [menu, setMenu] = useState(false);
   const [pick, setPick] = useState(false);
   const [pw, setPw] = useState(false);
+  const [nm, setNm] = useState<string | null>(null); // editing name
   const [f, setF] = useState({ current: "", next: "" });
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -36,7 +37,7 @@ export default function Header() {
   }, []);
   useEffect(() => { setMenu(false); }, [path]);
   useEffect(() => {
-    if (!menu) { setPick(false); setPw(false); setMsg(null); setSetp(0); return; }
+    if (!menu) { setPick(false); setPw(false); setMsg(null); setSetp(0); setNm(null); return; }
     const close = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setMenu(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
     document.addEventListener("mousedown", close);
@@ -51,6 +52,18 @@ export default function Header() {
       if (t) saveLogin(t, { ...user, avatar: id });
       setPick(false);
     } catch (e: any) { setMsg({ ok: false, t: e.message }); }
+  }
+
+  async function saveName(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setMsg(null);
+    try {
+      const d = await api("/api/me/settings", { method: "PATCH", body: JSON.stringify({ name: nm }) });
+      const t = getToken();
+      if (t) saveLogin(t, { ...user, name: d.name });
+      setNm(null); setMsg({ ok: true, t: "Name updated." });
+    } catch (e: any) { setMsg({ ok: false, t: e.message }); }
+    setBusy(false);
   }
 
   async function changePw(e: React.FormEvent) {
@@ -167,6 +180,13 @@ export default function Header() {
                       <PasswordField className="py-2 text-sm" placeholder="New password" autoComplete="new-password" checks
                         value={f.next} onChange={(v) => setF({ ...f, next: v })} />
                       <button className="btn w-full py-2" disabled={busy || !passwordOk(f.next)}>{busy ? "Saving..." : "Save new password"}</button>
+                    </form>
+                  )}
+                  <button onClick={() => { setNm(nm === null ? (user.name || "") : null); setMsg(null); }} className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-paper">Change name</button>
+                  {nm !== null && (
+                    <form onSubmit={saveName} className="flex gap-2 px-2 pb-2 pt-1">
+                      <input className="input py-2 text-sm" placeholder="Your name or shop name" maxLength={60} value={nm} onChange={(e) => setNm(e.target.value)} autoFocus />
+                      <button className="btn shrink-0 px-4 py-2" disabled={busy || nm.trim().length < 2}>{busy ? "..." : "Save"}</button>
                     </form>
                   )}
                   {msg && <p className={`mx-2 rounded-lg px-2.5 py-1.5 text-xs ${msg.ok ? "bg-ok-light text-ok" : "bg-bad-light text-bad"}`}>{msg.t}</p>}
