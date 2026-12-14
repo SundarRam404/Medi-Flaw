@@ -1286,6 +1286,29 @@ def admin_delete_user(uid: int, a: User = Depends(admin_user)):
     return {"ok": True, "deleted": email}
 
 
+class DeleteMe(BaseModel):
+    confirm_email: str
+
+
+@app.post("/api/me/delete")
+def delete_me(body: DeleteMe, u: User = Depends(current_user)):
+    """A user deletes their own account and everything saved in it. They confirm by typing their email."""
+    if (body.confirm_email or "").strip().lower() != u.email.lower():
+        raise HTTPException(400, "Type your email address exactly to confirm.")
+    if u.role == "admin":
+        raise HTTPException(400, "The admin account cannot be deleted.")
+    with SessionLocal() as s:
+        email = u.email
+        s.execute(text("delete from alerts where user_id = :u"), {"u": u.id})
+        s.execute(text("delete from watchlist where user_id = :u"), {"u": u.id})
+        s.execute(text("delete from auth_events where user_id = :u"), {"u": u.id})
+        s.execute(text("delete from email_codes where lower(email) = :e"), {"e": email.lower()})
+        s.execute(text("delete from users where id = :u"), {"u": u.id})
+        s.commit()
+    print(f"user deleted own account {email}", flush=True)
+    return {"ok": True}
+
+
 # ------------------------------------------------------------------ questions
 class AskIn(BaseModel):
     question: str

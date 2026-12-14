@@ -15,6 +15,7 @@ export default function Header() {
   const [pick, setPick] = useState(false);
   const [pw, setPw] = useState(false);
   const [nm, setNm] = useState<string | null>(null); // editing name
+  const [del, setDel] = useState<string | null>(null); // delete account: typed email
   const [f, setF] = useState({ current: "", next: "" });
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,7 +38,7 @@ export default function Header() {
   }, []);
   useEffect(() => { setMenu(false); }, [path]);
   useEffect(() => {
-    if (!menu) { setPick(false); setPw(false); setMsg(null); setSetp(0); setNm(null); return; }
+    if (!menu) { setPick(false); setPw(false); setMsg(null); setSetp(0); setNm(null); setDel(null); return; }
     const close = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setMenu(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
     document.addEventListener("mousedown", close);
@@ -52,6 +53,16 @@ export default function Header() {
       if (t) saveLogin(t, { ...user, avatar: id });
       setPick(false);
     } catch (e: any) { setMsg({ ok: false, t: e.message }); }
+  }
+
+  async function deleteAccount(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setMsg(null);
+    try {
+      await api("/api/me/delete", { method: "POST", body: JSON.stringify({ confirm_email: del }) });
+      setMenu(false); logout(false); router.push("/welcome");
+    } catch (e: any) { setMsg({ ok: false, t: e.message }); }
+    setBusy(false);
   }
 
   async function switchType() {
@@ -210,6 +221,18 @@ export default function Header() {
                   {msg && <p className={`mx-2 rounded-lg px-2.5 py-1.5 text-xs ${msg.ok ? "bg-ok-light text-ok" : "bg-bad-light text-bad"}`}>{msg.t}</p>}
                   <button onClick={() => { setMenu(false); logout(); router.push("/welcome"); }}
                     className="block w-full rounded-lg px-2 py-1.5 text-left text-bad hover:bg-bad-light">Log out</button>
+                  {user.role !== "admin" && (
+                    <button onClick={() => { setDel(del === null ? "" : null); setMsg(null); }}
+                      className="mt-1 block w-full rounded-lg px-2 py-1.5 text-left text-xs text-muted hover:bg-bad-light hover:text-bad">Delete my account</button>
+                  )}
+                  {del !== null && (
+                    <form onSubmit={deleteAccount} className="space-y-2 rounded-xl bg-bad-light p-2.5">
+                      <p className="text-xs text-bad">This deletes your account and every saved medicine. It cannot be undone. Type <b>{user.email}</b> to confirm.</p>
+                      <input className="input py-2 text-sm" placeholder={user.email} value={del} onChange={(e) => setDel(e.target.value)} autoFocus />
+                      <button className="w-full rounded-full bg-bad py-2 text-sm font-medium text-white disabled:opacity-40"
+                        disabled={busy || del.trim().toLowerCase() !== (user.email || "").toLowerCase()}>{busy ? "Deleting..." : "Delete forever"}</button>
+                    </form>
+                  )}
                 </div>
               </div>
             )}
