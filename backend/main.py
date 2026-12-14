@@ -1158,6 +1158,8 @@ def set_settings(body: SettingsIn, u: User = Depends(current_user)):
             nm = " ".join(body.name.split())[:60]
             if len(nm) < 2:
                 raise HTTPException(400, "Name must be at least 2 characters")
+            if not x.organisation or x.organisation == x.name:
+                x.organisation = nm  # the shop name shown on My stock follows the account name
             x.name = nm
         if body.email_alerts is not None:
             x.email_alerts = body.email_alerts

@@ -58,7 +58,9 @@ export default function Header() {
     e.preventDefault();
     setBusy(true); setMsg(null);
     try {
-      const d = await api("/api/me/settings", { method: "PATCH", body: JSON.stringify({ name: nm }) });
+      const want = (nm || "").trim().replace(/\s+/g, " ");
+      const d = await api("/api/me/settings", { method: "PATCH", body: JSON.stringify({ name: want }) });
+      if (d.name !== want) throw new Error("The server is still updating. Please try again in a few minutes.");
       const t = getToken();
       if (t) saveLogin(t, { ...user, name: d.name });
       setNm(null); setMsg({ ok: true, t: "Name updated." });
