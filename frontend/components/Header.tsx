@@ -54,6 +54,20 @@ export default function Header() {
     } catch (e: any) { setMsg({ ok: false, t: e.message }); }
   }
 
+  async function switchType() {
+    const to = user.account_type === "personal" ? "business" : "personal";
+    if (!confirm(to === "personal" ? "Switch to a Family / personal account? Staff alert emails will be removed." : "Switch to a Pharmacy & Business account?")) return;
+    setBusy(true); setMsg(null);
+    try {
+      const d = await api("/api/me/settings", { method: "PATCH", body: JSON.stringify({ account_type: to }) });
+      if (d.account_type !== to) throw new Error("The server is still updating. Please try again in a few minutes.");
+      const t = getToken();
+      if (t) saveLogin(t, { ...user, account_type: to });
+      setMenu(false); router.push("/watchlist");
+    } catch (e: any) { setMsg({ ok: false, t: e.message }); }
+    setBusy(false);
+  }
+
   async function saveName(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setMsg(null);
@@ -184,6 +198,8 @@ export default function Header() {
                       <button className="btn w-full py-2" disabled={busy || !passwordOk(f.next)}>{busy ? "Saving..." : "Save new password"}</button>
                     </form>
                   )}
+                  <button onClick={switchType} disabled={busy} className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-paper">
+                    {user.account_type === "personal" ? "Switch to Pharmacy account" : "Switch to Family / personal account"}</button>
                   <button onClick={() => { setNm(nm === null ? (user.name || "") : null); setMsg(null); }} className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-paper">Change name</button>
                   {nm !== null && (
                     <form onSubmit={saveName} className="flex gap-2 px-2 pb-2 pt-1">

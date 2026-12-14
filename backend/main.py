@@ -472,6 +472,7 @@ class GoogleFinish(BaseModel):
     ticket: str
     code: str | None = None
     password: str | None = None
+    account_type: str | None = None
 
 
 @app.post("/api/auth/google/finish")
@@ -492,7 +493,7 @@ def google_finish(body: GoogleFinish):
     if password_problem(body.password or ""):
         raise HTTPException(400, password_problem(body.password or ""))
     _use_code(email, "google", body.code or "")
-    acct = t.get("acct") or "business"
+    acct = _acct(body.account_type) if body.account_type else (t.get("acct") or "business")
     with SessionLocal() as s:
         if s.scalar(select(User).where(User.email == email)):
             raise HTTPException(400, "This email is already registered. Log in instead.")
@@ -1132,6 +1133,7 @@ def watch_delete(wid: int, u: User = Depends(current_user)):
 # ------------------------------------------------------------------ user settings
 class SettingsIn(BaseModel):
     name: str | None = None
+    account_type: str | None = None
     email_alerts: bool | None = None
     extra_emails: list[str] | None = None
     avatar: str | None = None
@@ -1161,6 +1163,10 @@ def set_settings(body: SettingsIn, u: User = Depends(current_user)):
             if not x.organisation or x.organisation == x.name:
                 x.organisation = nm  # the shop name shown on My stock follows the account name
             x.name = nm
+        if body.account_type is not None:
+            x.account_type = _acct(body.account_type)
+            if x.account_type == "personal":
+                x.extra_emails = []  # staff emails are only for pharmacies
         if body.email_alerts is not None:
             x.email_alerts = body.email_alerts
         if body.avatar is not None:

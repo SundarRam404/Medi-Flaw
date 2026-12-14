@@ -159,7 +159,7 @@ export default function Welcome() {
         done(await api("/api/auth/login/code", { method: "POST", body: JSON.stringify({ email: step.email, code }) }));
       } else {
         const body = step.kind === "google-password" ? { ticket: step.ticket, password: spw }
-          : step.kind === "google-new" ? { ticket: step.ticket, code, password: spw }
+          : step.kind === "google-new" ? { ticket: step.ticket, code, password: spw, account_type: kind }
           : { ticket: step.ticket, code };
         done(await api("/api/auth/google/finish", { method: "POST", body: JSON.stringify(body) }));
       }
@@ -204,6 +204,19 @@ export default function Welcome() {
             <form onSubmit={finishStep} className="mt-5 space-y-2.5">
               {step.kind !== "google-password" && codeBox}
               {step.kind !== "google-password" && <SpamTip />}
+              {step.kind === "google-new" && (
+                <div>
+                  <p className="mb-1.5 text-xs text-muted">This account is for</p>
+                  <div className="grid grid-cols-2 gap-1 rounded-full bg-sand p-1 text-sm">
+                    {(["business", "personal"] as Kind[]).map((k) => (
+                      <button key={k} type="button" onClick={() => setKind(k)}
+                        className={`rounded-full py-1.5 transition ${kind === k ? "bg-white font-medium text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+                        {k === "business" ? "Pharmacy" : "Family / personal"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {step.kind === "google-new" && (
                 <PasswordField className="py-2" value={spw} onChange={setSpw} checks placeholder="Create a password" autoComplete="new-password" />
               )}
